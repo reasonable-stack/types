@@ -1,10 +1,10 @@
 {
   "name": "@reasonable-stack/types",
   "version": "0.2.0",
-  "description": "A reasonably good collection of utility types.",
+  "description": "A reasonably good collection of utility types: Maybe, Result and datetime primitives.",
   "author": "Rafael Willians <me@rwillians.com>",
   "license": "MIT",
-  "keywords": ["maybe", "result"],
+  "keywords": ["maybe", "result", "date", "time", "datetime", "duration"],
   "publishConfig": {
     "access": "public"
   },

@@ -1,5 +1,5 @@
-import { RuntimeError } from './errors';
-import { raise } from './utils';
+import { RuntimeError } from './errors.js';
+import { raise } from './utils.js';
 
 export type Result<T = void, E = void> = Result.Ok<T> | Result.Error<E>;
 

@@ -1,5 +1,5 @@
-import { RuntimeError } from './errors';
-import { raise } from './utils';
+import { RuntimeError } from './errors.js';
+import { raise } from './utils.js';
 
 export type Maybe<T = unknown> = Maybe.Some<T> | Maybe.None;
 
