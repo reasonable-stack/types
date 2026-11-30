@@ -217,27 +217,27 @@ Dividing by zero, and the square root of a negative, throw a `RangeError`.
 Every operation that takes another operand accepts a `Decimal`, a `number`, a
 `bigint` or a `string`.
 
-| method                         | returns              | description                                                    |
-| :----------------------------- | :------------------- | :------------------------------------------------------------- |
-| `add(other)`                   | `Decimal`            | the sum                                                        |
-| `sub(other)`                   | `Decimal`            | the difference, `this − other`                                 |
-| `mult(other)`                  | `Decimal`            | the product                                                    |
-| `div(other)`                   | `Decimal`            | the quotient, up to 34 significant digits                      |
-| `rem(other)`                   | `Decimal`            | the remainder of the integer division, with the sign of `this` |
-| `negate()`                     | `Decimal`            | the opposite                                                   |
-| `abs()`                        | `Decimal`            | the absolute value                                             |
-| `sqrt()`                       | `Decimal`            | the square root, up to 34 significant digits                   |
-| `round(places, mode)`          | `Decimal`            | rounds to exactly `places` decimal places                      |
-| `normalize()`                  | `Decimal`            | drops trailing zeros, `1.50` → `1.5`                           |
-| `scale()`                      | `number`             | the number of decimal places, trailing zeros included          |
-| `compare(other)`               | `-1 \| 0 \| 1`       | compares values, `1.0` and `1.00` are equal                    |
-| `eq`, `gt`, `lt`, `gte`, `lte` | `boolean`            | compares values                                                |
-| `isInteger()`                  | `boolean`            | whether there are no significant decimal places                |
-| `isPositive()`                 | `boolean`            | whether greater than zero                                      |
-| `isNegative()`                 | `boolean`            | whether less than zero                                         |
-| `toBigInt()`                   | `bigint`             | the value as a bigint, throws if it has significant decimals   |
-| `toNumber()`                   | `number`             | the nearest number, which may lose precision                   |
-| `toString(format)`             | `string`             | see below                                                      |
+| method                         | returns        | description                                                    |
+| :----------------------------- | :------------- | :------------------------------------------------------------- |
+| `add(other)`                   | `Decimal`      | the sum                                                        |
+| `sub(other)`                   | `Decimal`      | the difference, `this − other`                                 |
+| `mult(other)`                  | `Decimal`      | the product                                                    |
+| `div(other)`                   | `Decimal`      | the quotient, up to 34 significant digits                      |
+| `rem(other)`                   | `Decimal`      | the remainder of the integer division, with the sign of `this` |
+| `negate()`                     | `Decimal`      | the opposite                                                   |
+| `abs()`                        | `Decimal`      | the absolute value                                             |
+| `sqrt()`                       | `Decimal`      | the square root, up to 34 significant digits                   |
+| `round(places, mode)`          | `Decimal`      | rounds to exactly `places` decimal places                      |
+| `normalize()`                  | `Decimal`      | drops trailing zeros, `1.50` → `1.5`                           |
+| `scale()`                      | `number`       | the number of decimal places, trailing zeros included          |
+| `compare(other)`               | `-1 \| 0 \| 1` | compares values, `1.0` and `1.00` are equal                    |
+| `eq`, `gt`, `lt`, `gte`, `lte` | `boolean`      | compares values                                                |
+| `isInteger()`                  | `boolean`      | whether there are no significant decimal places                |
+| `isPositive()`                 | `boolean`      | whether greater than zero                                      |
+| `isNegative()`                 | `boolean`      | whether less than zero                                         |
+| `toBigInt()`                   | `bigint`       | the value as a bigint, throws if it has significant decimals   |
+| `toNumber()`                   | `number`       | the nearest number, which may lose precision                   |
+| `toString(format)`             | `string`       | see below                                                      |
 
 Like the date and time types, `Decimal` has static `is`, `compare`, `sort`,
 `min` and `max`, so `values.toSorted(Decimal.compare)` works.
@@ -542,6 +542,39 @@ Duration.compare(Duration.hours(36), Duration.days(2)); // => -1
 new Duration({}).toISOString();             // => 'PT0S'
 Duration.milliseconds(-1250).toISOString(); // => '-PT1.25S'
 ```
+
+## Helpers
+
+The most common static methods are also exported as plain functions, for
+shorter call sites:
+
+| helper            | same as                                                                       |
+| :---------------- | :---------------------------------------------------------------------------- |
+| `nowUTC()`        | `DateTime.nowUTC()`                                                           |
+| `todayUTC()`      | `Date.todayUTC()`                                                             |
+| `days(n)`         | `Duration.days(n)`                                                            |
+| `hours(n)`        | `Duration.hours(n)`                                                           |
+| `minutes(n)`      | `Duration.minutes(n)`                                                         |
+| `seconds(n)`      | `Duration.seconds(n)`                                                         |
+| `milliseconds(n)` | `Duration.milliseconds(n)`                                                    |
+| `sort(items)`     | `Date.sort(items)`, `Decimal.sort(items)`, … for whichever type `items` holds |
+| `compare(a, b)`   | `a.compare(b)`                                                                |
+
+```ts
+import { Date, compare, days, hours, minutes, sort } from '@reasonable-stack/types';
+
+Date.parse('2024-02-28').add(days(2)).toISOString(); // => '2024-03-01'
+
+sort([hours(3), minutes(90)]).map(String); // => ['PT1H30M', 'PT3H']
+compare(days(2), hours(36));               // => 1
+```
+
+`sort` and `compare` work with `Date`, `Time`, `DateTime`, `Duration` and
+`Decimal`, but in TypeScript all values must be of the same type — mixing,
+say, a `Date` and a `Time` is a compile-time error, since they can't be
+meaningfully compared. As `compare` returns the `-1`, `0` or `1` that
+`Array.prototype.sort` expects, it works as a comparator:
+`values.toSorted(compare)`.
 
 ## License
 
