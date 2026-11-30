@@ -6,15 +6,16 @@ A reasonably good collection of utility types for TypeScript.
 | :------------- | :------------------------------------------- | :------------------------- |
 | `Maybe<T>`     | a value that may or may not be there         | `Some<T>`, `None`          |
 | `Result<T, E>` | the outcome of an operation that may fail    | `Ok<T>`, `Error<E>`        |
+| `Decimal`      | an exact decimal number, of any precision    | `-123.45`                  |
 | `Date`         | a calendar date, no time and no timezone     | `2024-02-29`               |
 | `Time`         | a wall-clock time, no date and no timezone   | `13:45:00.000`             |
 | `DateTime`     | an instant, in UTC                           | `2024-02-29T13:45:00.000Z` |
 | `Duration`     | an exact length of time, in days and smaller | `P1DT12H`                  |
 
 `Maybe` and `Result` are plain TypeScript types, each with a namespace of the
-same name holding its constructors, type guards and a `match` helper. `Date`,
-`Time`, `DateTime` and `Duration` are small immutable classes. No
-dependencies.
+same name holding its constructors, type guards and a `match` helper.
+`Decimal`, `Date`, `Time`, `DateTime` and `Duration` are small immutable
+classes. No dependencies.
 
 ## Installation
 
@@ -155,6 +156,132 @@ Result.match(parse('42'), {
 
 > **Tip:** inside the `Result` namespace, `Error` is the failed variant, not
 > the native `Error`. Refer to it as `Result.Error<E>` to avoid confusion.
+
+## `Decimal`
+
+An exact decimal number, of any precision, inspired by Elixir's
+[`decimal`][elixir-decimal]. Use it wherever `0.1 + 0.2` must be `0.3`:
+money, quantities, `NUMERIC` database columns.
+
+[elixir-decimal]: https://hexdocs.pm/decimal/
+
+```ts
+import { Decimal } from '@reasonable-stack/types';
+
+0.1 + 0.2;                             // => 0.30000000000000004
+Decimal.from(0.1).add(0.2).toString(); // => '0.3'
+
+const price = Decimal.parse('19.90');
+price.mult(3).toString();              // => '59.70'
+price.div(3).round(2).toString();      // => '6.63'
+```
+
+A decimal is a sign, an integer coefficient and an exponent —
+`sign * coef * 10 ** exp` — so `Decimal.parse('-1.50')` is
+`{ sign: -1, coef: 150n, exp: -2 }`. Only finite values exist: there is no
+`NaN`, no infinity and no negative zero.
+
+```ts
+Decimal.parse('-1.50');                         // from a string, strict
+Decimal.parse('1.2e3');                         // exponents are fine
+Decimal.from(0.1);                              // from a number's shortest form, so exactly 0.1
+Decimal.from(12345678901234567890n);            // from a bigint
+new Decimal({ sign: -1, coef: 150n, exp: -2 }); // from its fields
+```
+
+Malformed strings, `NaN`, infinities and exponents beyond `-6176..6144` throw
+a `RangeError`.
+
+### Arithmetic
+
+`add`, `sub`, `mult` and `rem` are exact. Trailing zeros are kept,
+since they carry meaning (`1.50` is a price, `1.5` may not be):
+
+```ts
+Decimal.parse('1.10').add(2).toString();     // => '3.10'
+Decimal.parse('1.5').mult('2.0').toString(); // => '3.00'
+```
+
+`div` and `sqrt` are exact when the result fits in 34 significant digits, and
+otherwise round half up to 34 digits, the default precision of Elixir's
+`decimal`. Round the result to the places you need:
+
+```ts
+Decimal.parse('1').div(4).toString();          // => '0.25'
+Decimal.parse('1').div(3).toString();          // => '0.3333333333333333333333333333333333'
+Decimal.parse('1').div(3).round(2).toString(); // => '0.33'
+```
+
+Dividing by zero, and the square root of a negative, throw a `RangeError`.
+
+Every operation that takes another operand accepts a `Decimal`, a `number`, a
+`bigint` or a `string`.
+
+| method                         | returns              | description                                                    |
+| :----------------------------- | :------------------- | :------------------------------------------------------------- |
+| `add(other)`                   | `Decimal`            | the sum                                                        |
+| `sub(other)`                   | `Decimal`            | the difference, `this − other`                                 |
+| `mult(other)`                  | `Decimal`            | the product                                                    |
+| `div(other)`                   | `Decimal`            | the quotient, up to 34 significant digits                      |
+| `rem(other)`                   | `Decimal`            | the remainder of the integer division, with the sign of `this` |
+| `negate()`                     | `Decimal`            | the opposite                                                   |
+| `abs()`                        | `Decimal`            | the absolute value                                             |
+| `sqrt()`                       | `Decimal`            | the square root, up to 34 significant digits                   |
+| `round(places, mode)`          | `Decimal`            | rounds to exactly `places` decimal places                      |
+| `normalize()`                  | `Decimal`            | drops trailing zeros, `1.50` → `1.5`                           |
+| `scale()`                      | `number`             | the number of decimal places, trailing zeros included          |
+| `compare(other)`               | `-1 \| 0 \| 1`       | compares values, `1.0` and `1.00` are equal                    |
+| `eq`, `gt`, `lt`, `gte`, `lte` | `boolean`            | compares values                                                |
+| `isInteger()`                  | `boolean`            | whether there are no significant decimal places                |
+| `isPositive()`                 | `boolean`            | whether greater than zero                                      |
+| `isNegative()`                 | `boolean`            | whether less than zero                                         |
+| `toBigInt()`                   | `bigint`             | the value as a bigint, throws if it has significant decimals   |
+| `toNumber()`                   | `number`             | the nearest number, which may lose precision                   |
+| `toString(format)`             | `string`             | see below                                                      |
+
+Like the date and time types, `Decimal` has static `is`, `compare`, `sort`,
+`min` and `max`, so `values.toSorted(Decimal.compare)` works.
+
+### Rounding
+
+`round(places = 0, mode = 'half_up')` rounds to exactly `places` decimal
+places, adding trailing zeros if needed. Negative `places` round to tens,
+hundreds, and so on.
+
+```ts
+Decimal.parse('1.235').round(2).toString(); // => '1.24'
+Decimal.parse('1.5').round(3).toString();   // => '1.500'
+Decimal.parse('155').round(-1).toString();  // => '160'
+```
+
+The modes are Elixir's:
+
+| mode          | `2.5` | `-2.5` | `1.6` | `-1.1` |
+| :------------ | ----: | -----: | ----: | -----: |
+| `'up'`        |   `3` |   `-3` |   `2` |   `-2` |
+| `'down'`      |   `2` |   `-2` |   `1` |   `-1` |
+| `'ceiling'`   |   `3` |   `-2` |   `2` |   `-1` |
+| `'floor'`     |   `2` |   `-3` |   `1` |   `-2` |
+| `'half_up'`   |   `3` |   `-3` |   `2` |   `-1` |
+| `'half_down'` |   `2` |   `-2` |   `2` |   `-1` |
+| `'half_even'` |   `2` |   `-2` |   `2` |   `-1` |
+
+### Formatting
+
+`toString(format = 'normal')` takes one of four formats. `toJSON()` and
+template literals use `'normal'`, so a decimal serializes as a string and
+keeps its precision.
+
+| format         | `1.23e3`    | `0.0000001`   | `1.00`     |
+| :------------- | :---------- | :------------ | :--------- |
+| `'normal'`     | `'1230'`    | `'0.0000001'` | `'1.00'`   |
+| `'scientific'` | `'1.23E+3'` | `'1E-7'`      | `'1.00'`   |
+| `'raw'`        | `'123E1'`   | `'1E-7'`      | `'100E-2'` |
+| `'xsd'`        | `'1230.0'`  | `'0.0000001'` | `'1.0'`    |
+
+```ts
+JSON.stringify({ price: Decimal.parse('1.50') }); // => '{"price":"1.50"}'
+```
 
 ## Dates and times
 
