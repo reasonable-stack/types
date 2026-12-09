@@ -12,6 +12,11 @@ describe('new DateTime', () => {
       .toMatchObject({ year: 2024, month: 2, day: 29, hour: 13, minute: 45, second: 30, millisecond: 250 });
   });
 
+  test('exposes its epoch in milliseconds', () => {
+    expect(new DateTime({ year: 2024, month: 2, day: 29, hour: 13, minute: 45, second: 30, millisecond: 250 }).epoch)
+      .toBe(1_709_214_330_250);
+  });
+
   test('defaults second and millisecond to zero', () => {
     expect({ ...new DateTime({ year: 2024, month: 2, day: 29, hour: 13, minute: 45 }) })
       .toMatchObject({ second: 0, millisecond: 0 });
@@ -75,6 +80,10 @@ describe('DateTime.from', () => {
   ])('reads the epoch %p, and its native Date, as %p', (epoch, expected) => {
     expect(DateTime.from(epoch).toString()).toBe(expected);
     expect(DateTime.from(new globalThis.Date(epoch)).toString()).toBe(expected);
+  });
+
+  test.each([0, -1, 1_709_214_330_250, -62_167_219_200_000, 253_402_300_799_999])('round-trips the epoch %p through `epoch`', (epoch) => {
+    expect(DateTime.from(epoch).epoch).toBe(epoch);
   });
 
   test('rejects components', () => {

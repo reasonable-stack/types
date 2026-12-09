@@ -347,6 +347,13 @@ DateTime.from('2024-02-29T13:45-03:00').toString(); // => '2024-02-29T16:45:00.0
 | `second`      | `0..59`   |
 | `millisecond` | `0..999`  |
 
+`epoch` is the instant in milliseconds since the Unix epoch, the same number
+`DateTime.from` takes:
+
+```ts
+DateTime.from('2024-02-29T13:45:30.5Z').epoch; // => 1709214330500
+```
+
 `Unit` below is one of `'year'`, `'month'`, `'day'`, `'hour'`, `'minute'` or
 `'second'`.
 

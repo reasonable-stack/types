@@ -28,7 +28,7 @@ export class DateTime {
   public  readonly minute:      number; // 0..59
   public  readonly second:      number; // 0..59
   public  readonly millisecond: number; // 0..999
-  private readonly '~ms':       number; // milliseconds since 1970-01-01T00:00:00Z
+  public  readonly epoch:       number; // milliseconds since 1970-01-01T00:00:00Z
 
   constructor(components: Components) {
     const date = new Date(components);
@@ -41,7 +41,7 @@ export class DateTime {
     this.minute      = time.minute;
     this.second      = time.second;
     this.millisecond = time.millisecond;
-    this['~ms']      = toEpochMs(date, time);
+    this.epoch       = toEpochMs(date, time);
   }
 
   static from(value: DateTime | Epoch | DateTimeISOString | globalThis.Date): DateTime {
@@ -60,13 +60,13 @@ export class DateTime {
   static min (values: DateTime[]): DateTime   { return u.min(values);  }
   static max (values: DateTime[]): DateTime   { return u.max(values);  }
 
-  add (duration: Duration): DateTime { return fromEpochMs(this['~ms'] + durationMs(duration));   }
-  sub (duration: Duration): DateTime { return fromEpochMs(this['~ms'] - durationMs(duration));   }
-  diff(other: DateTime):    Duration { return Duration.milliseconds(other['~ms'] - this['~ms']); }
+  add (duration: Duration): DateTime { return fromEpochMs(this.epoch + durationMs(duration));  }
+  sub (duration: Duration): DateTime { return fromEpochMs(this.epoch - durationMs(duration));  }
+  diff(other: DateTime):    Duration { return Duration.milliseconds(other.epoch - this.epoch); }
 
   compare(other: DateTime): u.diff {
-    return this['~ms'] < other['~ms'] ? -1
-         : this['~ms'] > other['~ms'] ? 1
+    return this.epoch < other.epoch ? -1
+         : this.epoch > other.epoch ? 1
          : 0;
   }
 
