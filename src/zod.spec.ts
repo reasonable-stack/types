@@ -36,6 +36,27 @@ describe('z', () => {
     expect(z.coerce.decimal().safeParse(Infinity).success).toBe(false);
   });
 
+  test.each([
+    ['date',     '2023-02-29',        'Invalid day: 29 (expected 1..28 for 2023-02)'],
+    ['datetime', '2024-02-29T13:45',  'Invalid ISO 8601 date-time: "2024-02-29T13:45"'],
+    ['datetime', '2023-02-29T13:45Z', 'Invalid day: 29 (expected 1..28 for 2023-02)'],
+    ['decimal',  'abc',               'Invalid decimal: "abc"'],
+    ['duration', 'P1Y',               'Invalid ISO 8601 duration: "P1Y"'],
+    ['time',     '25:00',             'Invalid hour: 25 (expected 0..23)'],
+  ] as const)('z.coerce.%s reports why %p is invalid', (name, input, message) => {
+    const { error } = z.coerce[name]().safeParse(input);
+
+    expect(error?.issues).toEqual([expect.objectContaining({ code: 'custom', message, path: [] })]);
+  });
+
+  test('z.coerce schemas report the path of nested fields', () => {
+    const { error } = z.object({ at: z.coerce.datetime() }).safeParse({ at: 'nope' });
+
+    expect(error?.issues).toEqual([
+      expect.objectContaining({ code: 'custom', message: 'Invalid ISO 8601 date-time: "nope"', path: ['at'] }),
+    ]);
+  });
+
   test('has everything else zod has', () => {
     const Person: z.ZodType<{ name: string }> = z.object({ name: z.string() });
     const person: z.infer<typeof Person> = Person.parse({ name: 'Jane' });
