@@ -1,6 +1,6 @@
 {
   "name": "@reasonable-stack/types",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "A reasonably good collection of types: Decimal, Date, Time, DateTime and Duration.",
   "author": "Rafael Willians <me@rwillians.com>",
   "license": "MIT",

@@ -71,6 +71,12 @@ export class Duration {
   [Symbol.for('nodejs.util.inspect.custom')](): string { return `Duration<${this.toString()}>`; }
 }
 
+export const days = Duration.days.bind(Duration);
+export const hours = Duration.hours.bind(Duration);
+export const minutes = Duration.minutes.bind(Duration);
+export const seconds = Duration.seconds.bind(Duration);
+export const milliseconds = Duration.milliseconds.bind(Duration);
+
 // ISO 8601 duration restricted to fixed-length units (no years, months or
 // weeks), with an optional leading sign and a fractional seconds component.
 const ISO_DURATION = /^([+-])?P(?:(\d{1,})D)?(?:T(?:(\d{1,})H)?(?:(\d{1,})M)?(?:(\d{1,})(?:[.,](\d{1,}))?S)?)?$/;
