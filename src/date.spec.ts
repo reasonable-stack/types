@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { Date } from './date';
 import { Duration } from './duration';
+import { Date } from './date';
 
 const date = (s: string) => Date.from(s);
 

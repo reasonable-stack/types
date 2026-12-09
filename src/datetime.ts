@@ -1,8 +1,7 @@
-import { Date } from './date';
 import { Duration } from './duration';
+import { Date } from './date';
 import { Time } from './time';
-import * as c from './compare';
-import * as u from './utils';
+import { u } from './utils';
 
 type Components = {
   year: number,
@@ -57,15 +56,15 @@ export class DateTime {
     return fromEpochMs(globalThis.Date.now());
   }
 
-  static sort(values: DateTime[]): DateTime[] { return c.sort(values); }
-  static min (values: DateTime[]): DateTime   { return c.min(values);  }
-  static max (values: DateTime[]): DateTime   { return c.max(values);  }
+  static sort(values: DateTime[]): DateTime[] { return u.sort(values); }
+  static min (values: DateTime[]): DateTime   { return u.min(values);  }
+  static max (values: DateTime[]): DateTime   { return u.max(values);  }
 
   add (duration: Duration): DateTime { return fromEpochMs(this['~ms'] + durationMs(duration));   }
   sub (duration: Duration): DateTime { return fromEpochMs(this['~ms'] - durationMs(duration));   }
   diff(other: DateTime):    Duration { return Duration.milliseconds(other['~ms'] - this['~ms']); }
 
-  compare(other: DateTime): c.Order {
+  compare(other: DateTime): u.diff {
     return this['~ms'] < other['~ms'] ? -1
          : this['~ms'] > other['~ms'] ? 1
          : 0;

@@ -1,6 +1,5 @@
 import { Duration } from './duration';
-import * as c from './compare';
-import * as u from './utils';
+import { u } from './utils';
 
 type Epoch = number;
 type DateISOString = string;
@@ -39,16 +38,16 @@ export class Date {
     });
   }
 
-  static sort(values: Date[]): Date[] { return c.sort(values); }
-  static min (values: Date[]): Date   { return c.min(values);  }
-  static max (values: Date[]): Date   { return c.max(values);  }
+  static sort(values: Date[]): Date[] { return u.sort(values); }
+  static min (values: Date[]): Date   { return u.min(values);  }
+  static max (values: Date[]): Date   { return u.max(values);  }
 
   // Only whole days are applied: the duration's sub-day part is discarded.
   add (duration: Duration): Date { return new Date(fromEpochDay(this['~epochDay'] + duration.days)); }
   sub (duration: Duration): Date { return new Date(fromEpochDay(this['~epochDay'] - duration.days)); }
   diff(other: Date): Duration    { return Duration.days(other['~epochDay'] - this['~epochDay']);     } // other - this
 
-  compare(other: Date): c.Order {
+  compare(other: Date): u.diff {
     return this['~epochDay'] < other['~epochDay'] ? -1
          : this['~epochDay'] > other['~epochDay'] ? 1
          : 0;

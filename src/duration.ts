@@ -1,5 +1,4 @@
-import * as c from './compare';
-import * as u from './utils';
+import { u } from './utils';
 
 type Components = {
   days?:         number;
@@ -52,9 +51,9 @@ export class Duration {
   static seconds     (n: number) { return new Duration({ seconds:      u.trunc(n) }); }
   static milliseconds(n: number) { return new Duration({ milliseconds: u.trunc(n) }); }
 
-  static sort(values: Duration[]) { return c.sort(values); }
-  static min (values: Duration[]) { return c.min(values);  }
-  static max (values: Duration[]) { return c.max(values);  }
+  static sort(values: Duration[]) { return u.sort(values); }
+  static min (values: Duration[]) { return u.min(values);  }
+  static max (values: Duration[]) { return u.max(values);  }
 
   add (other: Duration) { return new Duration({ milliseconds: this['~total'] + other['~total'] }); }
   sub (other: Duration) { return new Duration({ milliseconds: this['~total'] - other['~total'] }); }

@@ -1,5 +1,4 @@
-import * as c from './compare';
-import * as u from './utils';
+import { u } from './utils';
 
 export type Rounding = 'down' | 'up' | 'half_up' | 'half_down' | 'half_even' | 'ceiling' | 'floor';
 type Format = 'normal' | 'scientific' | 'raw' | 'xsd';
@@ -36,9 +35,9 @@ export class Decimal {
          :                               parse(String(value));
   }
 
-  static sort(values: Decimal[]): Decimal[] { return c.sort(values); }
-  static min (values: Decimal[]): Decimal   { return c.min(values);  }
-  static max (values: Decimal[]): Decimal   { return c.max(values);  }
+  static sort(values: Decimal[]): Decimal[] { return u.sort(values); }
+  static min (values: Decimal[]): Decimal   { return u.min(values);  }
+  static max (values: Decimal[]): Decimal   { return u.max(values);  }
 
   add(other: Decimal): Decimal {
     const [a, b, exp] = align(this, other);
@@ -143,7 +142,7 @@ export class Decimal {
   // the number of digits after the decimal point, trailing zeros included
   scale(): number { return Math.max(0, -this.exp); }
 
-  compare(other: Decimal): c.Order {
+  compare(other: Decimal): u.diff {
     const [a, b] = align(this, other);
 
     return a < b ? -1

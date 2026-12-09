@@ -1,6 +1,5 @@
 import { Duration } from './duration';
-import * as c from './compare';
-import * as u from './utils';
+import { u } from './utils';
 
 type Components = {
   hour: number,
@@ -48,15 +47,15 @@ export class Time {
     });
   }
 
-  static sort(values: Time[]): Time[] { return c.sort(values); }
-  static min (values: Time[]): Time   { return c.min(values);  }
-  static max (values: Time[]): Time   { return c.max(values);  }
+  static sort(values: Time[]): Time[] { return u.sort(values); }
+  static min (values: Time[]): Time   { return u.min(values);  }
+  static max (values: Time[]): Time   { return u.max(values);  }
 
   add (duration: Duration): Time     { return new Time(fromMs(this['~ms'] + subDayMs(duration))); }
   sub (duration: Duration): Time     { return new Time(fromMs(this['~ms'] - subDayMs(duration))); }
   diff(other: Time):        Duration { return Duration.milliseconds(other['~ms'] - this['~ms']);  }
 
-  compare(other: Time): c.Order {
+  compare(other: Time): u.diff {
     return this['~ms'] < other['~ms'] ? -1
          : this['~ms'] > other['~ms'] ? 1
          : 0;
