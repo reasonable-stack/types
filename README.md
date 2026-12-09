@@ -1,21 +1,16 @@
 # @reasonable-stack/types
 
-A reasonably good collection of utility types for TypeScript.
+A reasonably good collection of value types for TypeScript.
 
-| type           | represents                                   | example / variants         |
-| :------------- | :------------------------------------------- | :------------------------- |
-| `Maybe<T>`     | a value that may or may not be there         | `Some<T>`, `None`          |
-| `Result<T, E>` | the outcome of an operation that may fail    | `Ok<T>`, `Error<E>`        |
-| `Decimal`      | an exact decimal number, of any precision    | `-123.45`                  |
-| `Date`         | a calendar date, no time and no timezone     | `2024-02-29`               |
-| `Time`         | a wall-clock time, no date and no timezone   | `13:45:00.000`             |
-| `DateTime`     | an instant, in UTC                           | `2024-02-29T13:45:00.000Z` |
-| `Duration`     | an exact length of time, in days and smaller | `P1DT12H`                  |
+| type       | represents                                   | example                    |
+| :--------- | :------------------------------------------- | :------------------------- |
+| `Decimal`  | an exact decimal number, of any precision    | `-123.45`                  |
+| `Date`     | a calendar date, no time and no timezone     | `2024-02-29`               |
+| `Time`     | a wall-clock time, no date and no timezone   | `13:45:00.000`             |
+| `DateTime` | an instant, in UTC                           | `2024-02-29T13:45:00.000Z` |
+| `Duration` | an exact length of time, in days and smaller | `P1DT12H`                  |
 
-`Maybe` and `Result` are plain TypeScript types, each with a namespace of the
-same name holding its constructors, type guards and a `match` helper.
-`Decimal`, `Date`, `Time`, `DateTime` and `Duration` are small immutable
-classes. No dependencies.
+All of them are small immutable classes. No dependencies.
 
 ## Installation
 
@@ -26,38 +21,19 @@ npm install @reasonable-stack/types
 ## Quick start
 
 ```ts
-import { Maybe, Result } from '@reasonable-stack/types';
+import { Date, DateTime, Decimal, Duration, Time } from '@reasonable-stack/types';
 
-const findUser = (id: number): Maybe<{ name: string }> =>
-  id === 1 ? Maybe.some({ name: 'Ada' }) : Maybe.none();
+const due = Date.from('2024-02-28').add(Duration.days(2));
+due.toString(); // => '2024-03-01'
 
-Maybe.match(findUser(1), {
-  some: (user) => `hello, ${user.name}`,
-  none: () => 'who?',
-}); // => 'hello, Ada'
+const meeting = DateTime.from('2024-02-29T13:45-03:00');
+meeting.add(Duration.minutes(90)).toString(); // => '2024-02-29T18:15:00.000Z'
 
-const parse = (input: string): Result<number, string> => {
-  const n = Number(input);
-  return Number.isNaN(n) ? Result.error(`not a number: ${input}`) : Result.ok(n);
-};
+const lunch = Time.from('12:00');
+lunch.diff(Time.from('13:30')).toString(); // => 'PT1H30M'
 
-Result.match(parse('abc'), {
-  ok: (n) => n * 2,
-  error: (message) => message,
-}); // => 'not a number: abc'
-```
-
-```ts
-import { Date, DateTime, Duration, Time } from '@reasonable-stack/types';
-
-const due = Date.parse('2024-02-28').add(Duration.days(2));
-due.toISOString(); // => '2024-03-01'
-
-const meeting = DateTime.parse('2024-02-29T13:45-03:00');
-meeting.add(Duration.minutes(90)).toISOString(); // => '2024-02-29T18:15:00.000Z'
-
-const lunch = Time.parse('12:00');
-lunch.diff(Time.parse('13:30')).toISOString(); // => 'PT1H30M'
+const price = Decimal.from('19.90');
+price.mult(Decimal.from(3)).toString(); // => '59.70'
 
 JSON.stringify({ due, meeting }); // => '{"due":"2024-03-01","meeting":"2024-02-29T16:45:00.000Z"}'
 ```
@@ -67,95 +43,47 @@ JSON.stringify({ due, meeting }); // => '{"due":"2024-03-01","meeting":"2024-02-
 > (`import { Date as CalendarDate } from '@reasonable-stack/types'`) or use a
 > namespace import (`import * as t from '@reasonable-stack/types'`).
 
-## `Maybe` and `Result`
+## Common behavior
 
-### Common behavior
+Every type follows the same rules:
 
-Both types follow the same rules:
-
-- **Construction.** Each variant has a lowercase constructor:
-  `Maybe.some(value)`, `Maybe.none()`, `Result.ok(value)`,
-  `Result.error(value)`.
-- **Unwrapping.** Every variant has an `unwrap()` method returning the value
-  it holds. It never throws: `None` unwraps to `null`, and `Error` unwraps to
-  its error value.
-- **Type guards.** `Maybe.isSome` / `Maybe.isNone` and `Result.isOk` /
-  `Result.isError` narrow a value to one of its variants, so `unwrap()` is
-  typed accordingly.
-- **Matching.** `match(value, cases)` calls the case for the value's variant
-  and returns its result. Cases must be exhaustive, so a forgotten variant is a
-  compile-time error.
-- **Tagged by symbol.** Variants are told apart by a `Symbol.for(...)` key, so
-  values created by different copies of this package are still recognized.
-
-```ts
-const user = findUser(1);
-
-if (Maybe.isSome(user)) {
-  user.unwrap().name; // => 'Ada', typed as string
-}
-
-const result = parse('7');
-
-if (Result.isOk(result)) {
-  result.unwrap() + 1;           // => 8, typed as number
-} else {
-  result.unwrap().toUpperCase(); // typed as string
-}
-```
-
-> **Note:** values are plain objects with a symbol key and a function, so
-> `JSON.stringify` turns them into `{}`. Unwrap them before serializing.
-
-### `Maybe`
-
-A value that may be absent: either `Some<T>`, holding a value, or `None`.
+- **Construction.** `new` takes the fields; the static `from` takes anything
+  else the type can be read from (an ISO string, a number, a native `Date`, …)
+  and returns an instance as is.
+- **Immutable.** Fields are read-only and every operation returns a new
+  instance.
+- **Strict.** Malformed strings throw a `SyntaxError`, and out-of-range fields
+  throw a `RangeError` instead of rolling over — `2023-02-29`, `24:00` and
+  `13:60` are all errors.
+- **Serializes as a string.** `toString()` and `toJSON()` return the same
+  string (ISO 8601 for the date and time types), so instances work in template
+  literals and `JSON.stringify`.
+- **Comparison.** `a.compare(b)` returns `-1`, `0` or `1`.
+- **Collections.** Each type has static `sort`, `min` and `max`, which only
+  take values of their own type. `sort` sorts the array in place and returns
+  it; `min` and `max` throw a `RangeError` on an empty array.
 
 ```ts
-Maybe.some(42); // Some<number>
-Maybe.none();   // None
+const dates = [Date.from('2024-03-01'), Date.from('2023-12-31')];
+
+Date.sort([...dates]).map(String); // => ['2023-12-31', '2024-03-01']
+Date.min(dates).toString();        // => '2023-12-31'
 ```
 
-| function                       | returns   | description                                   |
-| :----------------------------- | :-------- | :-------------------------------------------- |
-| `some(value)`                  | `Some<T>` | wraps a value                                 |
-| `none()`                       | `None`    | the absence of a value                        |
-| `isSome(maybe)`                | `boolean` | narrows to `Some<T>`                          |
-| `isNone(maybe)`                | `boolean` | narrows to `None`                             |
-| `match(maybe, { some, none })` | `S \| U`  | `some(value)` for `Some`, `none()` for `None` |
-
-### `Result`
-
-The outcome of an operation that may fail: either `Ok<T>`, holding a value, or
-`Error<E>`, holding an error. The error can be anything, not only an instance
-of the native `Error`.
+The instance `compare` is handy for sorting records by one of their fields:
 
 ```ts
-Result.ok(42);                   // Ok<number>
-Result.ok('done');               // Ok<'done'>
-Result.error('not found');       // Error<'not found'>
-Result.error(new Error('boom')); // Error<Error>
-Result.ok();                     // Ok<void>
-Result.error();                  // Error<void>
+const events = [
+  { name: 'launch', at: Date.from('2024-03-01') },
+  { name: 'kickoff', at: Date.from('2023-12-31') },
+];
+
+events.toSorted((a, b) => a.at.compare(b.at)).map((e) => e.name);
+// => ['kickoff', 'launch']
+
+events.toSorted((a, b) => b.at.compare(a.at)).map((e) => e.name);
+// => ['launch', 'kickoff'] (descending)
 ```
-
-| function                       | returns    | description                                      |
-| :----------------------------- | :--------- | :----------------------------------------------- |
-| `ok(value?)`                   | `Ok<T>`    | a successful outcome                             |
-| `error(value?)`                | `Error<E>` | a failed outcome                                 |
-| `isOk(result)`                 | `boolean`  | narrows to `Ok<T>`                               |
-| `isError(result)`              | `boolean`  | narrows to `Error<E>`                            |
-| `match(result, { ok, error })` | `S \| U`   | `ok(value)` for `Ok`, `error(value)` for `Error` |
-
-```ts
-Result.match(parse('42'), {
-  ok: (n) => n * 2,
-  error: (message) => message,
-}); // => 84
-```
-
-> **Tip:** inside the `Result` namespace, `Error` is the failed variant, not
-> the native `Error`. Refer to it as `Result.Error<E>` to avoid confusion.
 
 ## `Decimal`
 
@@ -168,29 +96,29 @@ money, quantities, `NUMERIC` database columns.
 ```ts
 import { Decimal } from '@reasonable-stack/types';
 
-0.1 + 0.2;                             // => 0.30000000000000004
-Decimal.from(0.1).add(0.2).toString(); // => '0.3'
+0.1 + 0.2;                                           // => 0.30000000000000004
+Decimal.from(0.1).add(Decimal.from(0.2)).toString(); // => '0.3'
 
-const price = Decimal.parse('19.90');
-price.mult(3).toString();              // => '59.70'
-price.div(3).round(2).toString();      // => '6.63'
+const price = Decimal.from('19.90');
+price.mult(Decimal.from(3)).toString();              // => '59.70'
+price.div(Decimal.from(3)).round(2).toString();      // => '6.63'
 ```
 
 A decimal is a sign, an integer coefficient and an exponent —
-`sign * coef * 10 ** exp` — so `Decimal.parse('-1.50')` is
+`sign * coef * 10 ** exp` — so `Decimal.from('-1.50')` is
 `{ sign: -1, coef: 150n, exp: -2 }`. Only finite values exist: there is no
 `NaN`, no infinity and no negative zero.
 
 ```ts
-Decimal.parse('-1.50');                         // from a string, strict
-Decimal.parse('1.2e3');                         // exponents are fine
+Decimal.from('-1.50');                          // from a string, strict
+Decimal.from('1.2e3');                          // exponents are fine
 Decimal.from(0.1);                              // from a number's shortest form, so exactly 0.1
 Decimal.from(12345678901234567890n);            // from a bigint
 new Decimal({ sign: -1, coef: 150n, exp: -2 }); // from its fields
 ```
 
-Malformed strings, `NaN`, infinities and exponents beyond `-6176..6144` throw
-a `RangeError`.
+Malformed strings throw a `SyntaxError`. `NaN`, infinities and exponents
+beyond `-6176..6144` throw a `RangeError`.
 
 ### Arithmetic
 
@@ -198,8 +126,8 @@ a `RangeError`.
 since they carry meaning (`1.50` is a price, `1.5` may not be):
 
 ```ts
-Decimal.parse('1.10').add(2).toString();     // => '3.10'
-Decimal.parse('1.5').mult('2.0').toString(); // => '3.00'
+Decimal.from('1.10').add(Decimal.from(2)).toString();     // => '3.10'
+Decimal.from('1.5').mult(Decimal.from('2.0')).toString(); // => '3.00'
 ```
 
 `div` and `sqrt` are exact when the result fits in 34 significant digits, and
@@ -207,15 +135,16 @@ otherwise round half up to 34 digits, the default precision of Elixir's
 `decimal`. Round the result to the places you need:
 
 ```ts
-Decimal.parse('1').div(4).toString();          // => '0.25'
-Decimal.parse('1').div(3).toString();          // => '0.3333333333333333333333333333333333'
-Decimal.parse('1').div(3).round(2).toString(); // => '0.33'
+const one = Decimal.from(1);
+
+one.div(Decimal.from(4)).toString();          // => '0.25'
+one.div(Decimal.from(3)).toString();          // => '0.3333333333333333333333333333333333'
+one.div(Decimal.from(3)).round(2).toString(); // => '0.33'
 ```
 
 Dividing by zero, and the square root of a negative, throw a `RangeError`.
 
-Every operation that takes another operand accepts a `Decimal`, a `number`, a
-`bigint` or a `string`.
+Operands must be decimals: convert other values with `Decimal.from` first.
 
 | method                         | returns        | description                                                    |
 | :----------------------------- | :------------- | :------------------------------------------------------------- |
@@ -239,9 +168,6 @@ Every operation that takes another operand accepts a `Decimal`, a `number`, a
 | `toNumber()`                   | `number`       | the nearest number, which may lose precision                   |
 | `toString(format)`             | `string`       | see below                                                      |
 
-Like the date and time types, `Decimal` has static `is`, `compare`, `sort`,
-`min` and `max`, so `values.toSorted(Decimal.compare)` works.
-
 ### Rounding
 
 `round(places = 0, mode = 'half_up')` rounds to exactly `places` decimal
@@ -249,12 +175,12 @@ places, adding trailing zeros if needed. Negative `places` round to tens,
 hundreds, and so on.
 
 ```ts
-Decimal.parse('1.235').round(2).toString(); // => '1.24'
-Decimal.parse('1.5').round(3).toString();   // => '1.500'
-Decimal.parse('155').round(-1).toString();  // => '160'
+Decimal.from('1.235').round(2).toString(); // => '1.24'
+Decimal.from('1.5').round(3).toString();   // => '1.500'
+Decimal.from('155').round(-1).toString();  // => '160'
 ```
 
-The modes are Elixir's:
+The modes are Elixir's, and their union is exported as the `Rounding` type:
 
 | mode          | `2.5` | `-2.5` | `1.6` | `-1.1` |
 | :------------ | ----: | -----: | ----: | -----: |
@@ -280,7 +206,7 @@ keeps its precision.
 | `'xsd'`        | `'1230.0'`  | `'0.0000001'` | `'1.0'`    |
 
 ```ts
-JSON.stringify({ price: Decimal.parse('1.50') }); // => '{"price":"1.50"}'
+JSON.stringify({ price: Decimal.from('1.50') }); // => '{"price":"1.50"}'
 ```
 
 ## Dates and times
@@ -297,69 +223,27 @@ in durations.
 
 [temporal]: https://tc39.es/proposal-temporal/docs/
 
-### Common behavior
+On top of the common behavior:
 
-Every type follows the same rules:
-
-- **Construction.** `new` takes the fields; the static `parse` reads an ISO
-  string (or, for `DateTime`, milliseconds since the Unix epoch).
-- **Immutable.** Fields are read-only and every operation returns a new
-  instance.
-- **Strict.** Malformed strings and out-of-range fields throw a `RangeError`
-  instead of rolling over — `2023-02-29`, `24:00` and `13:60` are all errors.
 - **Months start at 1.** January is `1`, December is `12`.
 - **Years range from 0 to 9999**, so ISO strings always have a 4-digit year.
   Years 0 to 99 are taken literally (`0050` is year 50, not 1950).
-- **Serializes as ISO 8601.** `toISOString()`, `toString()` and `toJSON()`
-  return the same string, so instances work in template literals and
-  `JSON.stringify`.
-- **Comparison.** `a.compare(b)` and the static `compare(a, b)` return `-1`,
-  `0` or `1`, so the static one works as an `Array.prototype.sort` comparator.
 - **`diff` goes from `this` to `other`.** `a.diff(b)` is `b − a`, so
   `a.add(a.diff(b))` is always `b`.
-- **Collections.** Each type has static `sort`, `min` and `max`. `sort`
-  returns a new array (the input is left untouched); `min` and `max` throw a
-  `RangeError` on an empty array.
-- **Type guards.** Each type has a static `is(value)`, which narrows an
-  unknown value to that type.
-
-```ts
-const dates = [Date.parse('2024-03-01'), Date.parse('2023-12-31')];
-
-Date.sort(dates).map(String); // => ['2023-12-31', '2024-03-01']
-Date.min(dates).toString();   // => '2023-12-31'
-dates.toSorted(Date.compare); // same as `Date.sort(dates)`
-
-Date.is(dates[0]); // => true
-Time.is(dates[0]); // => false
-```
-
-The static `compare` and `sort` only take values of their own type, so mixing,
-say, a `Date` and a `Time` is a compile-time error.
-
-The instance `compare` is handy for sorting records by one of their fields:
-
-```ts
-const events = [
-  { name: 'launch', at: Date.parse('2024-03-01') },
-  { name: 'kickoff', at: Date.parse('2023-12-31') },
-];
-
-events.toSorted((a, b) => a.at.compare(b.at)).map((e) => e.name);
-// => ['kickoff', 'launch']
-
-events.toSorted((a, b) => b.at.compare(a.at)).map((e) => e.name);
-// => ['launch', 'kickoff'] (descending)
-```
+- **Numbers and native dates are read in UTC.** A number is milliseconds since
+  the Unix epoch, and `Date.from`, `Time.from` and `DateTime.from` take the
+  UTC date or time of a native `Date`.
 
 ### `Date`
 
 A calendar date: a year, a month and a day. No time, no timezone.
 
 ```ts
-Date.parse('2024-02-29');                    // from an ISO date (YYYY-MM-DD)
+Date.from('2024-02-29');                     // from an ISO date (YYYY-MM-DD)
+Date.from(1709225130500);                    // the UTC date of milliseconds since the Unix epoch
+Date.from(new globalThis.Date());            // the UTC date of a native Date
 new Date({ year: 2024, month: 2, day: 29 }); // from its fields
-Date.todayUTC();                             // the current date in UTC
+Date.today();                                // the current date in UTC
 ```
 
 | field   | range     |
@@ -370,24 +254,24 @@ Date.todayUTC();                             // the current date in UTC
 
 | method                           | returns        | description                                  |
 | :------------------------------- | :------------- | :------------------------------------------- |
-| `add(duration)`                  | `Date`         | moves forward by a whole number of days      |
-| `sub(duration)`                  | `Date`         | moves backward by a whole number of days     |
+| `add(duration)`                  | `Date`         | moves forward by the duration's whole days   |
+| `sub(duration)`                  | `Date`         | moves backward by the duration's whole days  |
 | `diff(other)`                    | `Duration`     | the number of days from this date to `other` |
 | `compare(other)`                 | `-1 \| 0 \| 1` | compares dates                               |
 | `beginningOf('year' \| 'month')` | `Date`         | the first day of the year or month           |
 | `endOf('year' \| 'month')`       | `Date`         | the last day of the year or month            |
-| `toISOString()`                  | `string`       | e.g. `'2024-02-29'`                          |
+| `toString()`                     | `string`       | e.g. `'2024-02-29'`                          |
 
-Dates only move in whole days. Adding a duration with leftover hours, minutes,
-seconds or milliseconds throws a `RangeError`:
+Dates only move in whole days. Whatever is left of a duration in hours,
+minutes, seconds or milliseconds is ignored:
 
 ```ts
-const date = Date.parse('2024-01-01');
+const date = Date.from('2024-01-01');
 
-date.add(Duration.hours(48)).toISOString(); // => '2024-01-03'
-date.add(Duration.hours(5));                // throws RangeError
+date.add(Duration.hours(48)).toString(); // => '2024-01-03'
+date.add(Duration.hours(5)).toString();  // => '2024-01-01'
 
-Date.parse('2024-02-14').endOf('month').toISOString(); // => '2024-02-29'
+Date.from('2024-02-14').endOf('month').toString(); // => '2024-02-29'
 ```
 
 ### `Time`
@@ -395,10 +279,13 @@ Date.parse('2024-02-14').endOf('month').toISOString(); // => '2024-02-29'
 A wall-clock time, with millisecond precision. No date, no timezone.
 
 ```ts
-Time.parse('13:45');                // HH:MM
-Time.parse('13:45:30');             // HH:MM:SS
-Time.parse('13:45:30.5');           // HH:MM:SS.s, up to 3 fraction digits
+Time.from('13:45');                 // HH:MM
+Time.from('13:45:30');              // HH:MM:SS
+Time.from('13:45:30.5');            // HH:MM:SS.s, up to 3 fraction digits
+Time.from(49_530_000);              // milliseconds, wrapped around midnight
+Time.from(new globalThis.Date());   // the UTC time of a native Date
 new Time({ hour: 13, minute: 45 }); // second and millisecond default to 0
+Time.now();                         // the current time in UTC
 ```
 
 | field         | range    |
@@ -408,19 +295,21 @@ new Time({ hour: 13, minute: 45 }); // second and millisecond default to 0
 | `second`      | `0..59`  |
 | `millisecond` | `0..999` |
 
-| method           | returns        | description                                  |
-| :--------------- | :------------- | :------------------------------------------- |
-| `add(duration)`  | `Time`         | moves forward, wrapping around midnight      |
-| `sub(duration)`  | `Time`         | moves backward, wrapping around midnight     |
-| `diff(other)`    | `Duration`     | the time from this time to `other`           |
-| `compare(other)` | `-1 \| 0 \| 1` | compares times                               |
-| `toISOString()`  | `string`       | always `HH:MM:SS.sss`, e.g. `'13:45:00.000'` |
+| method                                        | returns        | description                                  |
+| :-------------------------------------------- | :------------- | :------------------------------------------- |
+| `add(duration)`                               | `Time`         | moves forward, wrapping around midnight      |
+| `sub(duration)`                               | `Time`         | moves backward, wrapping around midnight     |
+| `diff(other)`                                 | `Duration`     | the time from this time to `other`           |
+| `compare(other)`                              | `-1 \| 0 \| 1` | compares times                               |
+| `beginningOf('hour' \| 'minute' \| 'second')` | `Time`         | the first millisecond of the unit            |
+| `endOf('hour' \| 'minute' \| 'second')`       | `Time`         | the last millisecond of the unit             |
+| `toString()`                                  | `string`       | always `HH:MM:SS.sss`, e.g. `'13:45:00.000'` |
 
 Times wrap around midnight, so adding whole days leaves a time unchanged:
 
 ```ts
-Time.parse('23:00').add(Duration.hours(2)).toISOString(); // => '01:00:00.000'
-Time.parse('10:00').add(Duration.days(3)).toISOString();  // => '10:00:00.000'
+Time.from('23:00').add(Duration.hours(2)).toString(); // => '01:00:00.000'
+Time.from('10:00').add(Duration.days(3)).toString();  // => '10:00:00.000'
 ```
 
 ### `DateTime`
@@ -429,56 +318,58 @@ An instant in time, in UTC. The date and time fields are the wall-clock
 reading in UTC.
 
 ```ts
-DateTime.parse('2024-02-29T13:45:30.5-03:00'); // from an ISO date-time, converted to UTC
-DateTime.parse(1709225130500);                 // from milliseconds since the Unix epoch
-new DateTime({                                 // from its fields, in UTC
+DateTime.from('2024-02-29T13:45:30.5-03:00'); // from an ISO date-time, converted to UTC
+DateTime.from(1709225130500);                 // from milliseconds since the Unix epoch
+DateTime.from(new globalThis.Date());         // from a native Date
+new DateTime({                                // from its fields, in UTC
   year: 2024, month: 2, day: 29,
-  hour: 13, minute: 45,                        // time fields default to 0
+  hour: 13, minute: 45,                       // second and millisecond default to 0
 });
-DateTime.nowUTC();                             // the current instant
+DateTime.now();                               // the current instant
 ```
 
 ISO strings must include an offset, either `Z` or `±HH:MM`. A date-time without
-one is ambiguous, so `DateTime.parse('2024-02-29T13:45')` throws a
-`RangeError`. The offset is only used to find the instant, and is not kept:
+one is ambiguous, so `DateTime.from('2024-02-29T13:45')` throws a
+`SyntaxError`. The offset is only used to find the instant, and is not kept:
 
 ```ts
-DateTime.parse('2024-02-29T13:45-03:00').toISOString(); // => '2024-02-29T16:45:00.000Z'
+DateTime.from('2024-02-29T13:45-03:00').toString(); // => '2024-02-29T16:45:00.000Z'
 ```
 
-| field         | range                                     |
-| :------------ | :---------------------------------------- |
-| `year`        | `0..9999`                                 |
-| `month`       | `1..12`                                   |
-| `day`         | `1..31`                                   |
-| `hour`        | `0..23`                                   |
-| `minute`      | `0..59`                                   |
-| `second`      | `0..59`                                   |
-| `millisecond` | `0..999`                                  |
-| `epoch`       | milliseconds since `1970-01-01T00:00:00Z` |
+| field         | range     |
+| :------------ | :-------- |
+| `year`        | `0..9999` |
+| `month`       | `1..12`   |
+| `day`         | `1..31`   |
+| `hour`        | `0..23`   |
+| `minute`      | `0..59`   |
+| `second`      | `0..59`   |
+| `millisecond` | `0..999`  |
 
-| method                                    | returns        | description                                       |
-| :---------------------------------------- | :------------- | :------------------------------------------------ |
-| `add(duration)`                           | `DateTime`     | moves forward                                     |
-| `sub(duration)`                           | `DateTime`     | moves backward                                    |
-| `diff(other)`                             | `Duration`     | the exact time from this instant to `other`       |
-| `compare(other)`                          | `-1 \| 0 \| 1` | compares instants                                 |
-| `beginningOf('year' \| 'month' \| 'day')` | `DateTime`     | the first millisecond of the unit                 |
-| `endOf('year' \| 'month' \| 'day')`       | `DateTime`     | the last millisecond of the unit (`23:59:59.999`) |
-| `date()`                                  | `Date`         | the date in UTC                                   |
-| `time()`                                  | `Time`         | the time in UTC                                   |
-| `toNativeDate()`                          | native `Date`  | the same instant as a native `Date`               |
-| `toISOString()`                           | `string`       | always in UTC, e.g. `'2024-02-29T13:45:00.000Z'`  |
+`Unit` below is one of `'year'`, `'month'`, `'day'`, `'hour'`, `'minute'` or
+`'second'`.
 
-Two ISO strings for the same instant parse to equal date-times, whatever their
+| method              | returns        | description                                      |
+| :------------------ | :------------- | :----------------------------------------------- |
+| `add(duration)`     | `DateTime`     | moves forward                                    |
+| `sub(duration)`     | `DateTime`     | moves backward                                   |
+| `diff(other)`       | `Duration`     | the exact time from this instant to `other`      |
+| `compare(other)`    | `-1 \| 0 \| 1` | compares instants                                |
+| `beginningOf(unit)` | `DateTime`     | the first millisecond of the unit                |
+| `endOf(unit)`       | `DateTime`     | the last millisecond of the unit                 |
+| `toDate()`          | `Date`         | the date in UTC                                  |
+| `toTime()`          | `Time`         | the time in UTC                                  |
+| `toString()`        | `string`       | always in UTC, e.g. `'2024-02-29T13:45:00.000Z'` |
+
+Two ISO strings for the same instant are equal date-times, whatever their
 offsets:
 
 ```ts
-const a = DateTime.parse('2024-01-01T12:00+02:00');
-const b = DateTime.parse('2024-01-01T10:00Z');
+const a = DateTime.from('2024-01-01T12:00+02:00');
+const b = DateTime.from('2024-01-01T10:00Z');
 
-DateTime.compare(a, b);  // => 0
-a.diff(b).toISOString(); // => 'PT0S'
+a.compare(b);         // => 0
+a.diff(b).toString(); // => 'PT0S'
 ```
 
 Because date-times are always in UTC, a day is always exactly 24 hours — there
@@ -486,11 +377,10 @@ is no daylight saving time to account for. The date and time are read in UTC,
 which may not be the date and time of the parsed string:
 
 ```ts
-const night = DateTime.parse('2024-02-29T23:30-03:00');
+const night = DateTime.from('2024-02-29T23:30-03:00');
 
-night.date().toISOString();         // => '2024-03-01'
-night.time().toISOString();         // => '02:30:00.000'
-night.toNativeDate().toISOString(); // => '2024-03-01T02:30:00.000Z'
+night.toDate().toString(); // => '2024-03-01'
+night.toTime().toString(); // => '02:30:00.000'
 ```
 
 ### `Duration`
@@ -499,13 +389,22 @@ An exact length of time, positive or negative. Durations have no months or
 years, since those have no fixed length, so any two durations can be compared.
 
 ```ts
-new Duration({ days: 1, hours: 12 }); // any combination of fields, all optional
-Duration.days(1);
-Duration.hours(1.5);                  // fractions are fine: 1 hour and 30 minutes
+new Duration({ days: 1, hours: 1.5 }); // any combination of fields, all optional, fractions are fine
+Duration.from('P1DT12H');              // from an ISO 8601 duration
+Duration.from(250);                    // from milliseconds
+Duration.days(1);                      // whole units: the argument is truncated
+Duration.hours(2);
 Duration.minutes(5);
 Duration.seconds(30);
 Duration.milliseconds(250);
 ```
+
+`Duration.days`, `hours`, `minutes`, `seconds` and `milliseconds` truncate
+their argument, so `Duration.hours(1.5)` is one hour. Use the constructor for
+fractions: `new Duration({ hours: 1.5 })` is one hour and thirty minutes.
+
+ISO strings take days, hours, minutes and seconds (with an optional fraction),
+and an optional leading sign. Years, months and weeks throw a `SyntaxError`.
 
 Fields are normalized, so every duration has a single representation:
 
@@ -534,47 +433,30 @@ values (`NaN`, `Infinity`) throw a `RangeError`.
 | `sub(duration)`  | `Duration`     | the difference, `this − duration`      |
 | `diff(other)`    | `Duration`     | the difference, `other − this`         |
 | `compare(other)` | `-1 \| 0 \| 1` | compares total lengths                 |
-| `toISOString()`  | `string`       | an ISO 8601 duration, e.g. `'P1DT12H'` |
+| `toString()`     | `string`       | an ISO 8601 duration, e.g. `'P1DT12H'` |
 
 ```ts
-Duration.compare(Duration.hours(36), Duration.days(2)); // => -1
+Duration.hours(36).compare(Duration.days(2)); // => -1
 
-new Duration({}).toISOString();             // => 'PT0S'
-Duration.milliseconds(-1250).toISOString(); // => '-PT1.25S'
+new Duration({}).toString();             // => 'PT0S'
+Duration.milliseconds(-1250).toString(); // => '-PT1.25S'
 ```
 
-## Helpers
+## Shorthands
 
-The most common static methods are also exported as plain functions, for
-shorter call sites:
+`today()` and `now()` are exported as plain functions:
 
-| helper            | same as                                                                       |
-| :---------------- | :---------------------------------------------------------------------------- |
-| `nowUTC()`        | `DateTime.nowUTC()`                                                           |
-| `todayUTC()`      | `Date.todayUTC()`                                                             |
-| `days(n)`         | `Duration.days(n)`                                                            |
-| `hours(n)`        | `Duration.hours(n)`                                                           |
-| `minutes(n)`      | `Duration.minutes(n)`                                                         |
-| `seconds(n)`      | `Duration.seconds(n)`                                                         |
-| `milliseconds(n)` | `Duration.milliseconds(n)`                                                    |
-| `sort(items)`     | `Date.sort(items)`, `Decimal.sort(items)`, … for whichever type `items` holds |
-| `compare(a, b)`   | `a.compare(b)`                                                                |
+| function  | same as          |
+| :-------- | :--------------- |
+| `today()` | `Date.today()`   |
+| `now()`   | `DateTime.now()` |
 
 ```ts
-import { Date, compare, days, hours, minutes, sort } from '@reasonable-stack/types';
+import { now, today } from '@reasonable-stack/types';
 
-Date.parse('2024-02-28').add(days(2)).toISOString(); // => '2024-03-01'
-
-sort([hours(3), minutes(90)]).map(String); // => ['PT1H30M', 'PT3H']
-compare(days(2), hours(36));               // => 1
+today().toString(); // e.g. '2024-02-29'
+now().toString();   // e.g. '2024-02-29T13:45:00.000Z'
 ```
-
-`sort` and `compare` work with `Date`, `Time`, `DateTime`, `Duration` and
-`Decimal`, but in TypeScript all values must be of the same type — mixing,
-say, a `Date` and a `Time` is a compile-time error, since they can't be
-meaningfully compared. As `compare` returns the `-1`, `0` or `1` that
-`Array.prototype.sort` expects, it works as a comparator:
-`values.toSorted(compare)`.
 
 ## License
 

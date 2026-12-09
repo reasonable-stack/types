@@ -1,10 +1,10 @@
 {
   "name": "@reasonable-stack/types",
   "version": "0.3.0",
-  "description": "A reasonably good collection of utility types: Maybe, Result, Decimal and datetime primitives.",
+  "description": "A reasonably good collection of value types: Decimal, Date, Time, DateTime and Duration.",
   "author": "Rafael Willians <me@rwillians.com>",
   "license": "MIT",
-  "keywords": ["maybe", "result", "decimal", "date", "time", "datetime", "duration"],
+  "keywords": ["decimal", "date", "time", "datetime", "duration"],
   "publishConfig": {
     "access": "public"
   },
