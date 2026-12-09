@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { DateTime } from './datetime';
-import { Duration } from './duration';
-import { Date } from './date';
-import { Time } from './time';
+import { DateTime } from './datetime.js';
+import { Duration } from './duration.js';
+import { Date } from './date.js';
+import { Time } from './time.js';
 
 const dt = (s: string) => DateTime.from(s);
 

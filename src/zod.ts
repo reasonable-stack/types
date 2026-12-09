@@ -1,10 +1,10 @@
-import { DateTime } from './datetime';
-import { Duration } from './duration';
-import { Decimal } from './decimal';
-import { Date } from './date';
-import { Time } from './time';
+import { DateTime } from './datetime.js';
+import { Duration } from './duration.js';
+import { Decimal } from './decimal.js';
+import { Date } from './date.js';
+import { Time } from './time.js';
 import * as zod from 'zod/v4';
-import { u } from './utils';
+import { u } from './utils.js';
 
 const parseable = <T, S extends zod.ZodType>(type: u.ctor<T> & { from: (value: zod.input<S>) => T }, schema: S) =>
   schema.transform((value, ctx) => {

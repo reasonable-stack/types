@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { Duration } from './duration';
+import { Duration } from './duration.js';
 
 describe('new Duration', () => {
   test.each([

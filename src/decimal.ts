@@ -1,4 +1,4 @@
-import { u } from './utils';
+import { u } from './utils.js';
 
 export type Rounding = 'down' | 'up' | 'half_up' | 'half_down' | 'half_even' | 'ceiling' | 'floor';
 type Format = 'normal' | 'scientific' | 'raw' | 'xsd';

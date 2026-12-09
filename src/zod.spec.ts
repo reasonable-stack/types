@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { DateTime } from './datetime';
-import { Duration } from './duration';
-import { Decimal } from './decimal';
-import { Date } from './date';
-import { Time } from './time';
-import * as z from './zod';
+import { DateTime } from './datetime.js';
+import { Duration } from './duration.js';
+import { Decimal } from './decimal.js';
+import { Date } from './date.js';
+import { Time } from './time.js';
+import * as z from './zod.js';
 
 const cases = [
   ['date',     Date.from('2024-02-29'),               '2024-02-29'],

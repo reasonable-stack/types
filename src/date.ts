@@ -1,5 +1,5 @@
-import { Duration } from './duration';
-import { u } from './utils';
+import { Duration } from './duration.js';
+import { u } from './utils.js';
 
 type Epoch = number;
 type DateISOString = string;

@@ -1,4 +1,4 @@
-import { type Rounding, Decimal } from './decimal';
+import { type Rounding, Decimal } from './decimal.js';
 import { describe, expect, test } from 'bun:test';
 
 const d = (value: string | number | bigint) => Decimal.from(value);

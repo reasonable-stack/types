@@ -1,7 +1,7 @@
-import { Duration } from './duration';
-import { Date } from './date';
-import { Time } from './time';
-import { u } from './utils';
+import { Duration } from './duration.js';
+import { Date } from './date.js';
+import { Time } from './time.js';
+import { u } from './utils.js';
 
 type Components = {
   year: number,

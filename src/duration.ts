@@ -1,4 +1,4 @@
-import { u } from './utils';
+import { u } from './utils.js';
 
 type Components = {
   days?:         number;
