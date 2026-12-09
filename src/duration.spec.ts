@@ -1,6 +1,23 @@
 import { describe, expect, test } from 'bun:test';
 import { Duration } from './duration';
 
+describe('new Duration', () => {
+  test.each([
+    { days: NaN },
+    { hours: Infinity },
+    { minutes: -Infinity },
+    { seconds: 1, milliseconds: NaN },
+    { days: Infinity, hours: -Infinity },
+  ])('rejects %p with a RangeError', (components) => {
+    expect(() => new Duration(components)).toThrow(RangeError);
+  });
+
+  test.each(['days', 'hours', 'minutes', 'seconds', 'milliseconds'] as const)('rejects a non-finite %p from its shorthand', (unit) => {
+    expect(() => Duration[unit](NaN)).toThrow(RangeError);
+    expect(() => Duration[unit](Infinity)).toThrow(RangeError);
+  });
+});
+
 describe('Duration.from (strings)', () => {
   test.each([
     ['P1D',              { days: 1, hours: 0, minutes: 0, seconds: 0, milliseconds: 0 }],

@@ -29,6 +29,8 @@ export class Duration {
       + ((components.milliseconds ?? 0)),
     );
 
+    if (!Number.isFinite(total)) throw new RangeError('Invalid duration: components must be finite numbers');
+
     this.days         = u.trunc(total / 86_400_000)         + 0;
     this.hours        = u.trunc(total /  3_600_000) % 24    + 0;
     this.minutes      = u.trunc(total /     60_000) % 60    + 0;
