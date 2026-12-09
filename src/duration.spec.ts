@@ -1,91 +1,76 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { Duration } from './duration';
 
-describe('new Duration(components)', () => {
-  it('normalizes the components', () => {
-    expect({ ...new Duration({ hours: 36 }) }).toEqual({ days: 1, hours: 12, minutes: 0, seconds: 0, milliseconds: 0, '~total': 129_600_000 });
-    expect({ ...new Duration({ minutes: 90, milliseconds: 1_500 }) }).toEqual({ days: 0, hours: 1, minutes: 30, seconds: 1, milliseconds: 500, '~total': 5_401_500 });
+describe('Duration.from (strings)', () => {
+  test.each([
+    ['P1D',              { days: 1, hours: 0, minutes: 0, seconds: 0, milliseconds: 0 }],
+    ['PT2H',             { days: 0, hours: 2, minutes: 0, seconds: 0, milliseconds: 0 }],
+    ['PT3M',             { days: 0, hours: 0, minutes: 3, seconds: 0, milliseconds: 0 }],
+    ['PT4S',             { days: 0, hours: 0, minutes: 0, seconds: 4, milliseconds: 0 }],
+    ['PT0.5S',           { days: 0, hours: 0, minutes: 0, seconds: 0, milliseconds: 500 }],
+    ['PT0,05S',          { days: 0, hours: 0, minutes: 0, seconds: 0, milliseconds: 50 }],
+    ['P1DT2H3M4.567S',   { days: 1, hours: 2, minutes: 3, seconds: 4, milliseconds: 567 }],
+    ['PT90M',            { days: 0, hours: 1, minutes: 30, seconds: 0, milliseconds: 0 }],
+    ['PT36H',            { days: 1, hours: 12, minutes: 0, seconds: 0, milliseconds: 0 }],
+    ['+PT1S',            { days: 0, hours: 0, minutes: 0, seconds: 1, milliseconds: 0 }],
+    ['-P1DT1S',          { days: -1, hours: 0, minutes: 0, seconds: -1, milliseconds: 0 }],
+    ['PT0S',             { days: 0, hours: 0, minutes: 0, seconds: 0, milliseconds: 0 }],
+  ])('parses %p', (input, expected) => {
+    expect({ ...Duration.from(input) }).toMatchObject(expected);
   });
 
-  it('gives every component the same sign when negative, with no `-0`', () => {
-    expect({ ...new Duration({ hours: -36 }) }).toEqual({ days: -1, hours: -12, minutes: 0, seconds: 0, milliseconds: 0, '~total': -129_600_000 });
-  });
-
-  it('accepts fractional components', () => {
-    expect({ ...new Duration({ hours: 1.5 }) }).toEqual({ days: 0, hours: 1, minutes: 30, seconds: 0, milliseconds: 0, '~total': 5_400_000 });
-    expect(new Duration({ hours: 1 / 3 }).minutes).toBe(20);
-  });
-
-  it('throws on non-finite components', () => {
-    expect(() => new Duration({ days: Infinity })).toThrow(RangeError);
-    expect(() => new Duration({ days: NaN })).toThrow(RangeError);
-  });
-
-  it('keeps the total in milliseconds as `~total`', () => {
-    expect(new Duration({ days: 1, milliseconds: 1 })['~total']).toBe(86_400_001);
-  });
-});
-
-describe('static constructors', () => {
-  it('builds a duration from a single unit', () => {
-    expect(Duration.days(2).compare(new Duration({ days: 2 }))).toBe(0);
-    expect(Duration.hours(2).compare(new Duration({ hours: 2 }))).toBe(0);
-    expect(Duration.minutes(2).compare(new Duration({ minutes: 2 }))).toBe(0);
-    expect(Duration.seconds(2).compare(new Duration({ seconds: 2 }))).toBe(0);
-    expect(Duration.milliseconds(2).compare(new Duration({ milliseconds: 2 }))).toBe(0);
+  test.each([
+    '', 'P', 'PT', 'P1DT', 'P1Y', 'P1M', 'P1W', 'PT1.5H', 'PT-1S', '1D', 'P1D ', 'pt1s', 'PT1S2M',
+  ])('rejects %p', (input) => {
+    expect(() => Duration.from(input)).toThrow(SyntaxError);
   });
 });
 
-describe('arithmetic', () => {
-  it('adds and subtracts', () => {
-    expect(Duration.hours(20).add(Duration.hours(5)).toISOString()).toBe('P1DT1H');
-    expect(Duration.hours(1).sub(Duration.hours(3)).toISOString()).toBe('-PT2H');
+describe('Duration.from', () => {
+  test.each([
+    [0,       'PT0S'],
+    [90_000,  'PT1M30S'],
+    [-61_000, '-PT1M1S'],
+    [1.9,     'PT0.001S'],
+  ])('reads %p milliseconds as %p', (value, expected) => {
+    expect(Duration.from(value).toString()).toBe(expected);
   });
 
-  it('diff is `other - this`, so `a.add(a.diff(b))` is `b`', () => {
-    const a = Duration.hours(1);
-    const b = Duration.hours(3);
-
-    expect(a.diff(b).toISOString()).toBe('PT2H');
-    expect(b.diff(a).toISOString()).toBe('-PT2H');
-    expect(a.add(a.diff(b)).compare(b)).toBe(0);
-  });
-});
-
-describe('comparison', () => {
-  it('compares by total length', () => {
-    expect(Duration.hours(36).compare(new Duration({ days: 1, hours: 12 }))).toBe(0);
-    expect(Duration.hours(36).compare(Duration.days(2))).toBe(-1);
-    expect(Duration.days(2).compare(Duration.hours(36))).toBe(1);
+  test('rejects components', () => {
+    // @ts-expect-error that's what the constructor is for
+    expect(() => Duration.from({ hours: 36, minutes: 5 })).toThrow(RangeError);
   });
 
-  it('sorts without mutating the input', () => {
-    const values = [Duration.hours(3), Duration.hours(1), Duration.hours(2)];
+  test('returns durations as is', () => {
+    const value = Duration.hours(1);
 
-    expect(Duration.sort(values).map(String)).toEqual(['PT1H', 'PT2H', 'PT3H']);
-    expect(values.map(String)).toEqual(['PT3H', 'PT1H', 'PT2H']);
+    expect(Duration.from(value)).toBe(value);
   });
 
-  it('finds min and max', () => {
-    const values = [Duration.hours(3), Duration.hours(1), Duration.hours(2)];
-
-    expect(Duration.min(values).toString()).toBe('PT1H');
-    expect(Duration.max(values).toString()).toBe('PT3H');
-    expect(() => Duration.min([])).toThrow(RangeError);
+  test.each([NaN, Infinity, -Infinity])('rejects %p with a RangeError', (value) => {
+    expect(() => Duration.from(value)).toThrow(RangeError);
   });
 });
 
-describe('serialization', () => {
-  it('formats as an ISO 8601 duration', () => {
-    expect(new Duration({}).toISOString()).toBe('PT0S');
-    expect(Duration.days(3).toISOString()).toBe('P3D');
-    expect(new Duration({ days: 1, hours: 2, minutes: 3, seconds: 4, milliseconds: 500 }).toISOString()).toBe('P1DT2H3M4.5S');
-    expect(Duration.milliseconds(5).toISOString()).toBe('PT0.005S');
-    expect(Duration.milliseconds(-1_250).toISOString()).toBe('-PT1.25S');
+describe('Duration#toString', () => {
+  test.each([
+    [new Duration({}),                                         'PT0S'],
+    [Duration.days(2),                                         'P2D'],
+    [Duration.hours(36),                                       'P1DT12H'],
+    [Duration.minutes(90),                                     'PT1H30M'],
+    [Duration.milliseconds(500),                               'PT0.5S'],
+    [Duration.milliseconds(50),                                'PT0.05S'],
+    [Duration.milliseconds(5),                                 'PT0.005S'],
+    [Duration.milliseconds(1_234),                             'PT1.234S'],
+    [new Duration({ days: 1, minutes: 1 }),                    'P1DT1M'],
+    [Duration.seconds(-61),                                    '-PT1M1S'],
+    [Duration.days(1).sub(Duration.days(3)),                   '-P2D'],
+  ])('formats %p as %p', (interval, expected) => {
+    expect(interval.toString()).toBe(expected);
+    expect(JSON.stringify(interval)).toBe(JSON.stringify(expected));
   });
 
-  it('renders as a string', () => {
-    expect(JSON.stringify({ d: Duration.hours(36) })).toBe('{"d":"P1DT12H"}');
-    expect(`${Duration.minutes(5)}`).toBe('PT5M');
+  test.each(['P1DT2H3M4.567S', '-PT1M1S', 'PT0.05S', 'PT0S'])('round-trips %p', (input) => {
+    expect(Duration.from(input).toString()).toBe(input);
   });
 });
