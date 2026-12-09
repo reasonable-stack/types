@@ -10,7 +10,8 @@ A reasonably good collection of value types for TypeScript.
 | `DateTime` | an instant, in UTC                           | `2024-02-29T13:45:00.000Z` |
 | `Duration` | an exact length of time, in days and smaller | `P1DT12H`                  |
 
-All of them are small immutable classes. No dependencies.
+All of them are small immutable classes, and each has a [zod](https://zod.dev)
+schema in `z`.
 
 ## Installation
 
@@ -457,6 +458,45 @@ import { now, today } from '@reasonable-stack/types';
 today().toString(); // e.g. '2024-02-29'
 now().toString();   // e.g. '2024-02-29T13:45:00.000Z'
 ```
+
+## Zod schemas
+
+`z` is [zod](https://zod.dev) 4, plus a schema for each type in this package:
+
+| schema         | takes                | `z.coerce` also takes                    |
+| :------------- | :------------------- | :--------------------------------------- |
+| `z.date()`     | `Date` instances     | ISO dates, `'2024-02-29'`                |
+| `z.time()`     | `Time` instances     | ISO times, `'13:45:30'`                  |
+| `z.datetime()` | `DateTime` instances | ISO date-times, `'2024-02-29T13:45:30Z'` |
+| `z.duration()` | `Duration` instances | ISO durations, `'PT1H'`                  |
+| `z.decimal()`  | `Decimal` instances  | strings, numbers and bigints             |
+
+```ts
+import { z } from '@reasonable-stack/types';
+
+const Invoice = z.object({
+  due:   z.coerce.date(),
+  total: z.coerce.decimal(),
+  notes: z.string().optional(),
+});
+
+const invoice = Invoice.parse({ due: '2024-03-01', total: '59.70' });
+
+invoice.due.toString();                               // => '2024-03-01'
+invoice.total.toString();                             // => '59.70'
+Invoice.safeParse({ due: 'nope', total: 1 }).success; // => false
+```
+
+The `z.coerce` schemas pass instances through as they are and read strings with
+the type's `from`, so a malformed or out-of-range value is a validation issue,
+not an exception.
+
+Everything else is zod's, untouched: `z.object`, `z.string`, `z.infer`,
+`z.ZodError` and so on.
+
+> **Tip:** `z.date()` is this package's `Date`, not the native one. zod's own
+> date schemas are still there under `z.iso`, such as `z.iso.date()` for ISO
+> date strings.
 
 ## License
 
