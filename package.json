@@ -1,10 +1,10 @@
 {
   "name": "@reasonable-stack/types",
   "version": "0.5.3",
-  "description": "A reasonably good collection of types: Decimal, Date, Time, DateTime and Duration.",
+  "description": "A reasonably good set of every day types.",
   "author": "Rafael Willians <me@rwillians.com>",
   "license": "MIT",
-  "keywords": ["decimal", "date", "time", "datetime", "duration"],
+  "keywords": ["date", "datetime", "decimal", "duration", "time"],
   "publishConfig": {
     "access": "public"
   },
@@ -40,13 +40,13 @@
     "test": "bun test",
     "typecheck": "bun check"
   },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
   "devDependencies": {
     "@types/bun": "latest"
   },
   "peerDependencies": {
     "typescript": ">=6.0.0"
-  },
-  "dependencies": {
-    "zod": "^4.6.7"
   }
 }
