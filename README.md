@@ -498,6 +498,16 @@ The `z.coerce` schemas pass instances through as they are and read strings with
 the type's `from`, so a malformed or out-of-range value is a validation issue,
 not an exception.
 
+`z.coerce.boolean()` replaces zod's, which turns any truthy value into `true`,
+`'false'` included. It takes booleans, `0` and `1`, and the strings `'true'`,
+`'false'`, `'1'` and `'0'` in any case; anything else is a validation issue:
+
+```ts
+z.coerce.boolean().parse('FALSE');           // => false
+z.coerce.boolean().parse(1);                 // => true
+z.coerce.boolean().safeParse('yes').success; // => false
+```
+
 Everything else is zod's, untouched: `z.object`, `z.string`, `z.infer`,
 `z.ZodError` and so on.
 

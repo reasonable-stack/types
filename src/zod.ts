@@ -15,8 +15,23 @@ export const decimal  = () => zod.instanceof(Decimal);
 export const duration = () => zod.instanceof(Duration);
 export const time     = () => zod.instanceof(Time);
 
+const cboolean = zod.union([
+  zod.boolean(),
+  zod.int()
+     .min(0)
+     .max(1),
+  zod.string()
+     .toLowerCase()
+     .pipe(zod.enum(['true', 'false', '1', '0'])),
+]).transform((value) => {
+  return typeof value === 'boolean' ? value
+        : typeof value === 'string' ? ['true', '1'].includes(value)
+        : value === 1;
+});
+
 export const coerce = {
   ...zod.coerce,
+  boolean:  () => cboolean,
   date:     () => coerceable(Date,     [zod.string()]),
   datetime: () => coerceable(DateTime, [zod.string()]),
   decimal:  () => coerceable(Decimal,  [zod.string(), zod.number(), zod.bigint()]),

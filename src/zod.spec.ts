@@ -57,6 +57,25 @@ describe('z', () => {
     ]);
   });
 
+  test.each([
+    [true,    true],
+    [false,   false],
+    [1,       true],
+    [0,       false],
+    ['true',  true],
+    ['false', false],
+    ['1',     true],
+    ['0',     false],
+    ['TRUE',  true],
+    ['False', false],
+  ] as const)('z.coerce.boolean reads %p as %p', (input, expected) => {
+    expect(z.coerce.boolean().parse(input)).toBe(expected);
+  });
+
+  test.each(['yes', 'no', '', ' true', 2, -1, 0.5, null, undefined])('z.coerce.boolean refuses %p', (input) => {
+    expect(z.coerce.boolean().safeParse(input).success).toBe(false);
+  });
+
   test('has everything else zod has', () => {
     const Person: z.ZodType<{ name: string }> = z.object({ name: z.string() });
     const person: z.infer<typeof Person> = Person.parse({ name: 'Jane' });
