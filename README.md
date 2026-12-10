@@ -19,6 +19,9 @@ schema in `z`.
 npm install @reasonable-stack/types
 ```
 
+Requires TypeScript 6.0 or later for the types. [zod](https://zod.dev) 4 is
+installed along with it.
+
 ## Quick start
 
 ```ts
@@ -452,18 +455,24 @@ Duration.milliseconds(-1250).toString(); // => '-PT1.25S'
 
 ## Shorthands
 
-`today()` and `now()` are exported as plain functions:
+`today()`, `now()` and the `Duration` units are exported as plain functions:
 
-| function  | same as          |
-| :-------- | :--------------- |
-| `today()` | `Date.today()`   |
-| `now()`   | `DateTime.now()` |
+| function          | same as                    |
+| :---------------- | :------------------------- |
+| `today()`         | `Date.today()`             |
+| `now()`           | `DateTime.now()`           |
+| `days(n)`         | `Duration.days(n)`         |
+| `hours(n)`        | `Duration.hours(n)`        |
+| `minutes(n)`      | `Duration.minutes(n)`      |
+| `seconds(n)`      | `Duration.seconds(n)`      |
+| `milliseconds(n)` | `Duration.milliseconds(n)` |
 
 ```ts
-import { now, today } from '@reasonable-stack/types';
+import { days, now, today } from '@reasonable-stack/types';
 
-today().toString(); // e.g. '2024-02-29'
-now().toString();   // e.g. '2024-02-29T13:45:00.000Z'
+today().toString();              // e.g. '2024-02-29'
+now().toString();                // e.g. '2024-02-29T13:45:00.000Z'
+today().add(days(7)).toString(); // e.g. '2024-03-07'
 ```
 
 ## Zod schemas
@@ -494,7 +503,7 @@ invoice.total.toString();                             // => '59.70'
 Invoice.safeParse({ due: 'nope', total: 1 }).success; // => false
 ```
 
-The `z.coerce` schemas pass instances through as they are and read strings with
+The `z.coerce` schemas pass instances through as they are and read the rest with
 the type's `from`, so a malformed or out-of-range value is a validation issue,
 not an exception.
 
